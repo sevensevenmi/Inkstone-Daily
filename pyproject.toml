@@ -1,0 +1,15 @@
+[project]
+name = "inkstone-daily"
+version = "1.0.0"
+description = "Inkstone monthly free-credit claimer with server-side readback"
+requires-python = ">=3.9"
+dependencies = [
+  "requests>=2.31,<3",
+]
+
+[tool.ruff]
+target-version = "py39"
+extend-exclude = ["__pycache__"]
+
+[tool.ruff.lint]
+select = ["E9", "F63", "F7", "F82"]
