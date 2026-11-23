@@ -2,11 +2,8 @@
 # -*- coding: utf-8 -*-
 """Claim the monthly free Inkstone ink credits for one or more accounts.
 
-Protocol references:
-    magpie-community/plugins@087c36123dc01f6035acbf371647da192a292eda
-        packages/inkstone/lib/protocol.mjs L212-L216
-    magpie-community/plugins@73d1f898221c4300f3b677076f8936eafc892272
-        packages/inkstone/index.mjs L690-L705
+Maintained by L0NE-6. The script uses the console TokenPlan credit APIs and
+verifies the result through server-side balance and package readback.
 
 The console accepts the browser uaa-token cookie value as a Bearer token for
 the tokenplan credit APIs. A pasted full cookie is reduced to that value.

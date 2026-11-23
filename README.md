@@ -60,7 +60,7 @@ POST /api/tokenplan/v1/users/free-grant
 - 已领取时跳过写请求
 - 未绑定手机号 `-15900` 明确标记 `INELIGIBLE`
 
-协议来源和许可证边界见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。
+许可证与第三方声明见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。
 
 ---
 
