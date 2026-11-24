@@ -6,6 +6,8 @@
 
 [简体中文](../README.md) · [English](README.en.md) · [繁體中文](README.zh-Hant.md) · [日本語](README.ja.md) · [한국어](README.ko.md) · [Português (BR)](README.pt-BR.md)
 
+**現在のバージョン：** v1.0.0
+
 </div>
 
 > 本プロジェクトは無料です。有料販売、転載、作者の偽装、公式認可を誤認させる行為は禁止です。詳細は [NOTICE.md](../NOTICE.md) を参照してください。

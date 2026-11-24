@@ -6,6 +6,8 @@
 
 [简体中文](../README.md) · [English](README.en.md) · [繁體中文](README.zh-Hant.md) · [日本語](README.ja.md) · [한국어](README.ko.md) · [Português (BR)](README.pt-BR.md)
 
+**Versão atual:** v1.0.0
+
 </div>
 
 > Este projeto é gratuito. Revenda, paywall, falsidade de autoria ou uso dos QR
