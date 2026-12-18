@@ -91,6 +91,15 @@ POST /api/tokenplan/v1/users/free-grant
 ---
 
 <a id="credentials"></a>
+## 🎯 任务中心与 `--with-check`
+
+端砚 Token Plan 官方任务中心只有「每月免费墨点」1 项，脚本已完整覆盖。`--with-check` 会在领取前追加官方首页同款预检：
+
+- `GET /api/tokenplan/v1/users/validate`：手机号未绑定 → `INELIGIBLE`
+- `POST /api/tokenplan/v1/users/free-grant-check`：`next_action=none` → `ALREADY_CLAIMED`；`captcha` → `CAPTCHA_REQUIRED`
+- 其余情况继续走 `free-grant` → 余额/墨点包双回读
+
+
 ## 🔑 凭据与环境变量
 
 | 变量 | 必填 | 说明 |

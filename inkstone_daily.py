@@ -51,6 +51,8 @@ TOKEN_ENV = "INKSTONE_TOKEN"
 BALANCE_PATH = "/api/tokenplan/v1/credits/balance"
 PACKAGES_PATH = "/api/tokenplan/v1/credits/packages"
 FREE_GRANT_PATH = "/api/tokenplan/v1/users/free-grant"
+FREE_GRANT_CHECK_PATH = "/api/tokenplan/v1/users/free-grant-check"
+VALIDATE_PATH = "/api/tokenplan/v1/users/validate"
 PACKAGES_QUERY = (
     ("status", "all"),
     ("page", "1"),
@@ -789,6 +791,7 @@ def _result(
     after_balance: Optional[BalanceSnapshot] = None,
     after_packages: Optional[PackagesSnapshot] = None,
     error_kind: str = "",
+    **extra: Any,
 ) -> dict[str, Any]:
     before_count = _package_count(before_packages)
     after_count = _package_count(after_packages)
@@ -841,6 +844,7 @@ def _result(
             else after_packages.free_grant_present
         ),
         "error_kind": error_kind,
+        **extra,
     }
 
 
@@ -851,12 +855,74 @@ def _normalize_mode(mode: str) -> str:
     return normalized
 
 
+def read_validate(
+    session: Any,
+    base_url: str,
+    headers: Mapping[str, str],
+    secrets: Sequence[str],
+) -> dict[str, Any]:
+    """GET /api/tokenplan/v1/users/validate：手机号绑定与内部用户标记。"""
+    payload, status = _request_json(
+        session,
+        "GET",
+        _api_url(base_url, VALIDATE_PATH),
+        headers=headers,
+        secrets=secrets,
+    )
+    data = payload.get("data") if isinstance(payload.get("data"), Mapping) else {}
+    phone = str(data.get("phone") or "").strip()
+    return {
+        "phone": phone,
+        "phone_missing": phone == "",
+        "is_internal_user": data.get("is_internal_user") is not False,
+        "http_status": status,
+    }
+
+
+def read_free_grant_check(
+    session: Any,
+    base_url: str,
+    headers: Mapping[str, str],
+    secrets: Sequence[str],
+) -> dict[str, Any]:
+    """POST /api/tokenplan/v1/users/free-grant-check：官方首页的领取前置判断。
+
+    返回 data.next_action：``none`` 表示本月已领取；其它值（如 captcha）表示还需
+    完成对应动作才能领取。
+    """
+    payload, status = _request_json(
+        session,
+        "POST",
+        _api_url(base_url, FREE_GRANT_CHECK_PATH),
+        headers=headers,
+        secrets=secrets,
+    )
+    data = payload.get("data") if isinstance(payload.get("data"), Mapping) else {}
+    next_action = str(data.get("next_action") or "none").strip() or "none"
+    return {
+        "next_action": next_action,
+        "has_received": next_action == "none",
+        "http_status": status,
+        "message": _payload_message(payload),
+    }
+
+
+def _looks_captcha_action(action: str) -> bool:
+    lowered = str(action or "").lower()
+    return any(
+        marker in lowered
+        for marker in ("captcha", "verify", "验证", "challenge")
+    )
+
+
+
 def check_account(
     account: Mapping[str, Any],
     *,
     mode: str = "claim",
     base_url: Optional[str] = None,
     session_factory: Callable[[], Any] = make_session,
+    with_check: bool = False,
 ) -> dict[str, Any]:
     """Process one account. One account's failure never stops the next."""
     try:
@@ -923,6 +989,80 @@ def check_account(
             secrets,
         )
 
+        grant_check: Optional[dict[str, Any]] = None
+        validate: Optional[dict[str, Any]] = None
+        if with_check:
+            try:
+                validate = read_validate(
+                    session, resolved_base_url, headers, secrets
+                )
+            except APIError as exc:
+                validate = {"error": exc.result, "message": exc.message}
+            if validate.get("phone_missing") is True:
+                return _result(
+                    account,
+                    resolved_mode,
+                    "INELIGIBLE",
+                    False,
+                    "phone number is not bound to this account",
+                    phase="query",
+                    ineligible=True,
+                    before_balance=before_balance,
+                    before_packages=before_packages,
+                    after_balance=before_balance,
+                    after_packages=before_packages,
+                    error_kind="INELIGIBLE",
+                    validate=validate,
+                )
+            try:
+                grant_check = read_free_grant_check(
+                    session, resolved_base_url, headers, secrets
+                )
+            except APIError as exc:
+                grant_check = {"error": exc.result, "message": exc.message}
+            if (
+                grant_check.get("has_received") is True
+                and not before_packages.free_grant_present
+            ):
+                return _result(
+                    account,
+                    resolved_mode,
+                    "ALREADY_CLAIMED",
+                    True,
+                    "free-grant-check 显示本月免费墨点已领取（next_action=none）；"
+                    + _snapshot_message(before_balance, before_packages),
+                    phase="complete",
+                    http_status=grant_check.get("http_status"),
+                    claim_request_sent=False,
+                    claimable=False,
+                    already_claimed=True,
+                    before_balance=before_balance,
+                    before_packages=before_packages,
+                    after_balance=before_balance,
+                    after_packages=before_packages,
+                    validate=validate,
+                    grant_check=grant_check,
+                )
+            next_action = str(grant_check.get("next_action") or "")
+            if _looks_captcha_action(next_action):
+                return _result(
+                    account,
+                    resolved_mode,
+                    "CAPTCHA_REQUIRED",
+                    False,
+                    "免费墨点领取需要人机验证（next_action=%s）" % next_action,
+                    phase="query",
+                    http_status=grant_check.get("http_status"),
+                    claim_request_sent=False,
+                    before_balance=before_balance,
+                    before_packages=before_packages,
+                    after_balance=before_balance,
+                    after_packages=before_packages,
+                    error_kind="CAPTCHA_REQUIRED",
+                    validate=validate,
+                    grant_check=grant_check,
+                )
+
         if resolved_mode == "status":
             available = not before_packages.free_grant_present
             if available:
@@ -952,6 +1092,8 @@ def check_account(
                 before_packages=before_packages,
                 after_balance=before_balance,
                 after_packages=before_packages,
+                validate=validate,
+                grant_check=grant_check,
             )
 
         if before_packages.free_grant_present:
@@ -1157,6 +1299,7 @@ def run_accounts(
     base_url: Optional[str] = None,
     session_factory: Callable[[], Any] = make_session,
     output: Callable[[Mapping[str, Any]], None] = emit,
+    with_check: bool = False,
 ) -> list[dict[str, Any]]:
     """Process every account independently and print one JSON line each."""
     resolved_mode = _normalize_mode(mode)
@@ -1168,6 +1311,7 @@ def run_accounts(
             mode=resolved_mode,
             base_url=resolved_base_url,
             session_factory=session_factory,
+            with_check=with_check,
         )
         results.append(result)
         output(result)
@@ -1229,6 +1373,11 @@ def build_parser() -> argparse.ArgumentParser:
         help="read balance and packages without claiming",
     )
     parser.add_argument(
+        "--with-check",
+        action="store_true",
+        help="also call /users/validate and /users/free-grant-check before claiming",
+    )
+    parser.add_argument(
         "action",
         nargs="?",
         choices=("status",),
@@ -1270,6 +1419,7 @@ def main(
         base_url=base_url,
         session_factory=session_factory,
         output=output,
+        with_check=bool(args.with_check),
     )
     summary = build_summary(results, mode)
     output(summary)
