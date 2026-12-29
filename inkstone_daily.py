@@ -761,6 +761,19 @@ def _claim_has_received(payload: Mapping[str, Any]) -> Optional[bool]:
     return None
 
 
+def _claim_grant_reason(payload: Mapping[str, Any]) -> str:
+    """free-grant 的 data.grant_check.reason：平台没发放时的原因。"""
+    data = payload.get("data")
+    if not isinstance(data, Mapping):
+        return ""
+    check = data.get("grant_check")
+    if isinstance(check, Mapping):
+        reason = check.get("reason")
+        if isinstance(reason, str) and reason.strip():
+            return reason.strip()[:200]
+    return ""
+
+
 def _snapshot_message(
     balance: Optional[BalanceSnapshot],
     packages: Optional[PackagesSnapshot],
@@ -1195,13 +1208,16 @@ def check_account(
             )
 
         if has_received is False:
+            grant_reason = _claim_grant_reason(claim_payload)
+            detail = "领取接口返回 has_received=false"
+            if grant_reason:
+                detail += "（原因：%s）" % grant_reason
             return _result(
                 account,
                 resolved_mode,
                 "CLAIM_NOT_APPLIED",
                 False,
-                "领取接口返回 has_received=false；"
-                + _snapshot_message(after_balance, after_packages),
+                detail + "；" + _snapshot_message(after_balance, after_packages),
                 phase="readback",
                 http_status=after_packages.http_status or claim_status,
                 claim_request_sent=True,
@@ -1211,6 +1227,7 @@ def check_account(
                 after_balance=after_balance,
                 after_packages=after_packages,
                 error_kind="CLAIM_NOT_APPLIED",
+                grant_reason=grant_reason or None,
             )
 
         return _result(

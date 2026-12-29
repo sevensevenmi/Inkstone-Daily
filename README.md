@@ -6,7 +6,7 @@
 
 **书生·端砚每月免费墨点领取，多账号隔离，余额与墨点包双回读，并输出统一 SUMMARY。**
 
-> 当前版本：**v1.0.0**（2026-11-23） · 核心能力：月度免费额度、只读 status、服务端回读、结构化输出
+> 当前版本：**v1.0.1**（2026-12-29） · 核心能力：月度免费额度、只读 status、服务端回读、结构化输出
 
 [简体中文](README.md) · [English](docs/README.en.md) · [繁體中文](docs/README.zh-Hant.md) · [日本語](docs/README.ja.md) · [한국어](docs/README.ko.md) · [Português (BR)](docs/README.pt-BR.md)
 
@@ -290,7 +290,7 @@ Inkstone-Daily/
 <a id="release"></a>
 ## 📦 版本与发布
 
-- 当前版本：`v1.0.0`（2026-11-23）。
+- 当前版本：`v1.0.1`（2026-12-29）。
 - 历史版本保留在 [Releases](https://github.com/L0NE-6/Inkstone-Daily/releases)。
 - 每次实质更新单独发布，包含源码包、单文件脚本与 `SHA256SUMS.txt`。
 - 变更记录见 [CHANGELOG.md](CHANGELOG.md)。

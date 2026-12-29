@@ -453,3 +453,29 @@ class InkstoneDailyTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class InkstoneGrantReasonTests(unittest.TestCase):
+    def test_has_received_false_reports_grant_reason(self):
+        routes = {
+            ("GET", inkstone_daily.BALANCE_PATH): [
+                ok({"available_credits": 0}),
+                ok({"available_credits": 0}),
+            ],
+            ("GET", inkstone_daily.PACKAGES_PATH): [
+                ok({"total": 0, "packages": []}),
+                ok({"total": 0, "packages": []}),
+            ],
+            ("POST", inkstone_daily.FREE_GRANT_PATH): [
+                ok({"has_received": False, "grant_check": {"reason": "本月免费墨点已领完"}}),
+            ],
+        }
+        factory = SessionFactory([routes])
+        result = inkstone_daily.check_account(
+            {"note": "主号", "token": "token-secret-one", "secrets": ["token-secret-one"]},
+            base_url="https://example.test",
+            session_factory=factory,
+        )
+        self.assertEqual("CLAIM_NOT_APPLIED", result["result"])
+        self.assertIn("本月免费墨点已领完", result["message"])
+        self.assertEqual("本月免费墨点已领完", result["grant_reason"])

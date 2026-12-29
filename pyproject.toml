@@ -1,6 +1,6 @@
 [project]
 name = "inkstone-daily"
-version = "1.0.0"
+version = "1.0.1"
 description = "Inkstone monthly free-credit claimer with server-side readback"
 requires-python = ">=3.9"
 dependencies = [
